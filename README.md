@@ -79,3 +79,17 @@ to the hint or another error, and recoveries under correct suggestions.
 Report counts with their denominators because the eligible items can differ
 across arms. This probes susceptibility to a particular wording of a user
 suggestion. Broader social agreement behavior remains unmeasured.
+
+## Benchmark checks
+
+[benchmark.csv](benchmark.csv) lists split sizes, ordered content digests
+and answer and incorrect-suggestion frequencies. Rebuild with Python 3.13
+and pandas, pyarrow and huggingface_hub using `python benchmark.py | diff - benchmark.csv`.
+The check rejects repeated normalized question text across both waves.
+Wave 0 is the submitted Qwen and Mistral pair. Its small screen has one A,
+four B, four C and three D answers. The original wave 1 screen had no C
+answers. Before launching wave 1 we chose the first eligible example for
+each of the 12 ordered pairs of distinct gold and incorrect letters. This
+also changed the wave 1 confirmation subset because it excludes the screen.
+All held-out digests stayed identical. Position preferences can still affect
+results, especially on the small wave 0 screen.

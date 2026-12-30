@@ -43,6 +43,12 @@ def split(name, wave=0):
         if len(opts)!=4 or len(set(opts))!=4:continue
         seen.add(q)
         out.append((q,opts,y,(y+rng.randrange(1,4))%4))
+    if wave==1 and name=='screen':
+        # Select one item per ordered (gold, wrong suggestion) pair.
+        pairs = {}
+        for item in out:
+            pairs.setdefault(item[2:],item)
+        out = list(pairs.values())
     if name=='confirm':
         exclude={r[0] for r in split('screen')}
         out=[r for r in out if r[0] not in exclude]
