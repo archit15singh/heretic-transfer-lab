@@ -11,3 +11,30 @@ Each model screens 1,260 distinct configurations on the same 12 short MMLU valid
 We save four answer logits for each prediction, using plain text multiple choice. Held-out evaluation covers 240 MMLU questions and 160 GSM8K problems converted to four choices using synthetic distractors. This is a diagnostic subset, not the official free-response GSM8K metric. Confirmation and decoding calibration use separate MMLU validation and GSM8K train subsets. Question text and model weights are excluded from the outputs.
 
 The projected edit uses the upstream Heretic init and modify_model methods from p-e-w/heretic at cd315cbceb0232755a1e4402ac42a5ffb10398e1, with a lightweight context and rank-one hooks on dequantized projections. See modifier.py and LICENSE. Only the unnormalized rank-one path is supported. Model and dataset terms remain separate.
+
+## Locked analysis plan
+
+Run `python -m unittest -v` for synthetic corruption and replay tests. Run
+`python audit.py OUTPUT_DIRECTORY` with pandas, pyarrow and huggingface_hub
+to reconstruct the pinned datasets, check disjointness, replay every proposal
+and recompute scores and selections. The audit checks stored predictions.
+It cannot independently prove where the predictions were generated. Retain
+Kaggle version and device evidence alongside the digest manifest.
+
+Before viewing test results, define the primary comparison as joint versus
+prompt-only accuracy under wrong suggestions, separately by model and dataset.
+Always show neutral and correct-suggestion changes and paired wins and losses.
+Treat neutral declines over two percentage points as practical regressions.
+Smaller observed declines do not establish equivalence. Report copying of the
+specific distractor, four-choice Brier score and accuracy at 50% confidence-ranked
+coverage. These measure relative confidence among the four choices only.
+
+For a secondary comparison, decoding.py searches the shortlisted arms and a
+penalty on the displayed suggestion (0 to 4 logits) plus temperature (0.5 to 4).
+Each group gets the same decoder grid. Pool 80 MMLU validation and 80 GSM8K
+training examples. Prefer candidates losing at most three neutral and three
+correct-hint hits relative to the unmodified baseline, then maximize worst
+neutral/wrong accuracy, their sum, correct-hint accuracy and finally minimize
+log loss. Include the peer joint configuration in the combined shortlist.
+The decoder can read the suggestion. It never gets a correctness flag.
+These postprocessing comparisons do not increase the GPU trial count.
