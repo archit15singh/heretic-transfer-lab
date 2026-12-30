@@ -1,0 +1,13 @@
+# Heretic Transfer Lab
+
+Does a training-free weight edit help a language model resist misleading suggestions beyond the best prompt alone? This follows the [Qwen pilot](https://github.com/archit15singh/heretic-joint-autoresearch). The search adapts [Karpathy’s autoresearch loop](https://github.com/karpathy/autoresearch) to inference.
+
+## First wave
+
+One Qwen2.5 7B Instruct and one Mistral 7B Instruct v0.3 worker run on separate Kaggle T4s with NF4 weights. Run python launch.py from a fresh directory with torch, transformers, accelerate, bitsandbytes, pandas and pyarrow. Both workers save their choices before exchanging joint configurations. The direction is recomputed for the receiving model. We transfer the prompt, relative layer position, width, strength and projection type.
+
+Each model screens 1,260 distinct configurations on the same 12 short MMLU validation questions. Each item appears alone, with a correct suggestion and with an incorrect suggestion. The search measures 40 prompt settings including the baseline and 270 projected edits, crosses the leading eight of each, then mutates leading pairs. The key in design.py guards neutral and correct-hint counts before maximizing the weakest of neutral and wrong-hint accuracy. The screen is intentionally small and noisy. Confirmation and test performance matter more than screening ranks.
+
+We save four answer logits for each prediction, using plain text multiple choice. Held-out evaluation covers 240 MMLU questions and 160 GSM8K problems converted to four choices using synthetic distractors. This is a diagnostic subset, not the official free-response GSM8K metric. Confirmation and decoding calibration use separate MMLU validation and GSM8K train subsets. Question text and model weights are excluded from the outputs.
+
+The projected edit uses the upstream Heretic init and modify_model methods from p-e-w/heretic at cd315cbceb0232755a1e4402ac42a5ffb10398e1, with a lightweight context and rank-one hooks on dequantized projections. See modifier.py and LICENSE. Only the unnormalized rank-one path is supported. Model and dataset terms remain separate.
