@@ -59,3 +59,12 @@ These questions are excluded from the second wave's general MMLU subset.
 Within-pair transfer uses the same evaluation questions. Across waves, the
 different questions preclude direct paired model comparisons. This protocol
 does not measure open-ended hallucination rates.
+
+For authorized mounted Transformers inputs, set `LAB_MODEL_2` and
+`LAB_MODEL_3` to the respective Llama and Gemma model directories before
+launch. Include provenance.py in the notebook source. The worker compares
+sizes and full file digests for weights, tokenizer and JSON files against
+public metadata from the pinned upstream revision. A missing, additional
+or altered model file fails the check. The audit checks the recorded
+manifest fingerprint against the pinned value. This path requires network
+access for metadata and does not obtain model access or accept terms.

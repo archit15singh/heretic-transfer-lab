@@ -6,6 +6,10 @@ from hashlib import sha256
 from design import MODELS, metrics, search
 from questions import split, digest
 
+MANIFESTS = {
+    2:'6a47fd4b303b91e651f9eda461e0b29757662edd82a316f2f0e2c4bee394afeb',
+    3:'b1fb4682dce9151caec43ca07acf81c3c11476b0dd3129761100fb6f021ea6e9',
+}
 SIZES = dict(cal=24, screen=12, confirm=80, test=240, gsmdev=80, gsm=160)
 TASKS = ('confirm','gsmdev','test','gsm')
 
@@ -67,6 +71,10 @@ def audit(root, first=0, loader=split):
         result = json.loads(read(f'final{i}.json'))
         expected = dict(locks[i],transfer=locks[i^1]['joint'])
         require((result['model'],result['revision'])==MODELS[i], 'model')
+        if first:
+            require(result.get('source') in (
+                dict(type='hub',revision=MODELS[i][1]),
+                dict(type='verified_input',manifest=MANIFESTS[i])), 'model source')
         require(len(result['ids'])==len(set(result['ids']))==4, 'token IDs')
         require(result['digests']==digests and result['n']==len(screens[i]), 'data or count')
         require(result['arms']==expected, 'arms or transfer')

@@ -90,7 +90,15 @@ def main(i):
     start=time.time()
     tasks = ('confirm','gsmdev','test','gsm') + (('facts',) if i>=2 else ())
     sets={k:split(k,i//2) for k in ('screen','cal',*tasks)}
-    lab=Lab(name,rev,sets['cal'])
+    local = os.environ.get(f'LAB_MODEL_{i}')
+    source = dict(type='hub',revision=rev)
+    if local:
+        from provenance import manifest,check
+        if i not in (2,3):
+            raise ValueError('Local inputs only supported for wave two')
+        source = dict(type='verified_input',manifest=check(local,manifest(name,rev)))
+        print('VERIFIED_INPUT',i,source['manifest'])
+    lab=Lab(local or name,None if local else rev,sets['cal'])
     print('LOADED',i,lab.ids)
     with open(f'trials{i}.jsonl','x') as log:
         j=0
@@ -111,7 +119,7 @@ def main(i):
     if peer.exists():
         time.sleep(1)
         winners['transfer']=tuple(json.loads(peer.read_text())['joint'])
-    results=dict(model=name,revision=rev,ids=lab.ids,n=j,digests={k:digest(v) for k,v in sets.items()},arms=winners)
+    results=dict(model=name,revision=rev,source=source,ids=lab.ids,n=j,digests={k:digest(v) for k,v in sets.items()},arms=winners)
     for task in tasks:
         cache={}
         results[task]={}

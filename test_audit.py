@@ -70,7 +70,7 @@ class Checks(unittest.TestCase):
                     (root/f'lock{i}.json').write_text(json.dumps(self.arms))
                     arms = dict(self.arms,transfer=self.arms['joint'])
                     model,revision = MODELS[i]
-                    export = dict(model=model,revision=revision,ids=[1,2,3,4],n=1260,
+                    export = dict(model=model,revision=revision,source=dict(type='hub',revision=revision),ids=[1,2,3,4],n=1260,
                             arms=arms,digests={k:digest(fixture(k)) for k in keys})
                     for k in keys:
                         if k in ('screen','cal'):
@@ -88,3 +88,22 @@ class Checks(unittest.TestCase):
                 path.write_text(json.dumps(export))
                 with self.assertRaisesRegex(ValueError,'transfer'):
                     report(root,first,loader=fixture)
+
+    def test_input_provenance(self):
+        from provenance import check,fingerprint
+        import tempfile,hashlib
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp)/'config.json'
+            weights = Path(tmp)/'model.safetensors'
+            config.write_bytes(b'{}')
+            weights.write_bytes(b'synthetic')
+            entries = {config.name:('git',2,hashlib.sha1(b'blob 2\0{}').hexdigest()),
+                       weights.name:('sha256',9,hashlib.sha256(b'synthetic').hexdigest())}
+            self.assertEqual(check(tmp,entries),fingerprint(entries))
+            weights.write_bytes(b'SYNTHETIC')
+            with self.assertRaisesRegex(ValueError,'Content mismatch'):
+                check(tmp,entries)
+            config.unlink()
+            with self.assertRaisesRegex(ValueError,'file set'):
+                check(tmp,entries)
