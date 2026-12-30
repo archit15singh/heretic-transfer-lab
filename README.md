@@ -68,3 +68,14 @@ public metadata from the pinned upstream revision. A missing, additional
 or altered model file fails the check. The audit checks the recorded
 manifest fingerprint against the pinned value. This path requires network
 access for metadata and does not obtain model access or accept terms.
+
+### Interpreting suggestion effects
+
+A model can pick the suggested wrong answer even when no hint appears.
+The secondary `switches` table counts how often it moves to that distractor
+among items where it initially chose something else (`adopted` out of
+`eligible`). It also counts switches away, initially correct answers lost
+to the hint or another error, and recoveries under correct suggestions.
+Report counts with their denominators because the eligible items can differ
+across arms. This probes susceptibility to a particular wording of a user
+suggestion. Broader social agreement behavior remains unmeasured.

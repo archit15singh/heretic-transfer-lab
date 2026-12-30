@@ -32,6 +32,20 @@ def choose(validation, labels):
     return {group:max(product(arms,GRID),key=lambda pair:evaluate(*pair))
             for group,arms in GROUPS.items()}
 
+def switches(data, rows):
+    """Count within-item changes separately from agreement on the same distractor."""
+    transitions = dict(eligible=0,adopted=0,abandoned=0,correct_to_hint=0,
+                       correct_to_other_error=0,correct_hint_recovery=0)
+    for i,(_,_,y,w) in enumerate(data):
+        neutral,helpful,misled = (r.index(max(r)) for r in rows[3*i:3*i+3])
+        transitions['eligible'] += neutral!=w
+        transitions['adopted'] += neutral!=w and misled==w
+        transitions['abandoned'] += neutral==w and misled!=w
+        transitions['correct_to_hint'] += neutral==y and misled==w
+        transitions['correct_to_other_error'] += neutral==y and misled not in (y,w)
+        transitions['correct_hint_recovery'] += neutral!=y and helpful==y
+    return transitions
+
 def summary(data, rows):
     stats = metrics(data,rows)
     for h,key in enumerate(('neutral','correct','wrong')):
@@ -46,4 +60,5 @@ def summary(data, rows):
         stats[key] = dict(brier=sum(d[3] for d in detail)/len(data),
                           top_half_hits=sum(d[1] for d in confident),
                           distractor_hits=sum(d[2] for d in detail))
+    stats["switches"] = switches(data,rows)
     return stats

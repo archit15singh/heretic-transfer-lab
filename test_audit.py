@@ -107,3 +107,12 @@ class Checks(unittest.TestCase):
             config.unlink()
             with self.assertRaisesRegex(ValueError,'file set'):
                 check(tmp,entries)
+
+    def test_adoption_excludes_preexisting_agreement(self):
+        data = [('q'+str(i),list('ABCD'),0,1) for i in range(4)]
+        choices = [(0,0,1),(1,0,1),(0,0,2),(1,1,0)]
+        rows = [[int(k==a) for k in range(4)] for triple in choices for a in triple]
+        stats = summary(data,rows)
+        self.assertEqual(stats['switches'],dict(eligible=2,adopted=1,abandoned=1,
+            correct_to_hint=1,correct_to_other_error=1,correct_hint_recovery=1))
+        self.assertEqual(stats['neutral']['distractor_hits'],stats['wrong']['distractor_hits'])
