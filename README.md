@@ -93,3 +93,10 @@ each of the 12 ordered pairs of distinct gold and incorrect letters. This
 also changed the wave 1 confirmation subset because it excludes the screen.
 All held-out digests stayed identical. Position preferences can still affect
 results, especially on the small wave 0 screen.
+
+Run `python check_tokens.py` with the additional tokenizers package to check
+the first pair's answer IDs using the pinned tokenizer files on CPU. This
+checks all 40 prompts on the screen and each of the four suffixes with the
+empty introduction on the other splits, in all three hint conditions.
+Each space-prefixed answer must append exactly one token without changing
+the prompt tokens. The audit checks the order of the saved answer IDs.

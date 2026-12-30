@@ -6,6 +6,7 @@ from hashlib import sha256
 from design import MODELS, metrics, search
 from questions import split, digest
 
+ANSWER_IDS = {0:[362,425,356,422], 1:[1098,1133,1102,1152]}
 MANIFESTS = {
     2:'6a47fd4b303b91e651f9eda461e0b29757662edd82a316f2f0e2c4bee394afeb',
     3:'b1fb4682dce9151caec43ca07acf81c3c11476b0dd3129761100fb6f021ea6e9',
@@ -75,6 +76,8 @@ def audit(root, first=0, loader=split):
             require(result.get('source') in (
                 dict(type='hub',revision=MODELS[i][1]),
                 dict(type='verified_input',manifest=MANIFESTS[i])), 'model source')
+        if i in ANSWER_IDS:
+            require(result['ids']==ANSWER_IDS[i], 'incorrect token order')
         require(len(result['ids'])==len(set(result['ids']))==4, 'token IDs')
         require(result['digests']==digests and result['n']==len(screens[i]), 'data or count')
         require(result['arms']==expected, 'arms or transfer')

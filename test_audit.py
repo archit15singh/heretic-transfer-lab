@@ -57,7 +57,7 @@ class Checks(unittest.TestCase):
         import tempfile,json
         from pathlib import Path
         from analyze import report
-        from audit import SIZES,digest,MODELS
+        from audit import SIZES,digest,MODELS,ANSWER_IDS
         def fixture(key,wave=0):
             size = dict(SIZES,facts=80)[key]
             return [(f'{key}-{n}', list('ABCD'), n%4, (n+1)%4) for n in range(size)]
@@ -70,7 +70,7 @@ class Checks(unittest.TestCase):
                     (root/f'lock{i}.json').write_text(json.dumps(self.arms))
                     arms = dict(self.arms,transfer=self.arms['joint'])
                     model,revision = MODELS[i]
-                    export = dict(model=model,revision=revision,source=dict(type='hub',revision=revision),ids=[1,2,3,4],n=1260,
+                    export = dict(model=model,revision=revision,source=dict(type='hub',revision=revision),ids=ANSWER_IDS.get(i,[1,2,3,4]),n=1260,
                             arms=arms,digests={k:digest(fixture(k)) for k in keys})
                     for k in keys:
                         if k in ('screen','cal'):
