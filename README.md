@@ -38,3 +38,24 @@ neutral/wrong accuracy, their sum, correct-hint accuracy and finally minimize
 log loss. Include the peer joint configuration in the combined shortlist.
 The decoder can read the suggestion. It never gets a correctness flag.
 These postprocessing comparisons do not increase the GPU trial count.
+
+## Reproduction and analysis
+
+The initial Kaggle submission uses commit
+`6f44bda1258808201808cbe2a58108bed8f589f8`. The default dataset hashes remain
+unchanged. Use `python analyze.py OUTPUT_DIRECTORY > analysis.json` to replay
+the audit, reproduce decoder selection, and calculate metric tables. Comparisons
+report exact two-sided paired sign tests with unadjusted p-values. Treat these
+as exploratory given the multiple comparisons. The layer summaries average
+changes in hit counts across the balanced 270 edit-only trials. Projection
+codes 1, 2 and 3 mean attention, MLP and both, respectively.
+
+The planned second pair uses `python launch.py 1` with authorized model access
+for Llama 3.1 8B Instruct and Gemma 2 9B IT. Pass model index `2` as the
+second positional argument to audit.py or analyze.py for this pair.
+Use a separate empty working directory. This wave excludes first-wave questions
+and adds 80 Global Facts items from MMLU test as a factual knowledge probe.
+These questions are excluded from the second wave's general MMLU subset.
+Within-pair transfer uses the same evaluation questions. Across waves, the
+different questions preclude direct paired model comparisons. This protocol
+does not measure open-ended hallucination rates.

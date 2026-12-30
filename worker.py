@@ -12,7 +12,8 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 import transformers
 
 class Lab:
-    def __init__(self, name,rev):
+    def __init__(self, name,rev,calibration):
+        self.calibration = calibration
         self.t = AutoTokenizer.from_pretrained(name,revision=rev,padding_side='left')
         self.t.pad_token=self.t.eos_token
         q=BitsAndBytesConfig(load_in_4bit=True,bnb_4bit_compute_dtype=torch.float16,bnb_4bit_quant_type='nf4')
@@ -30,7 +31,7 @@ class Lab:
 
     def get_model(self): return self
     def get_layers(self): return self.layers
-    def load_prompts(self,s): return [render(r,0,0 if s=='neutral' else 2) for r in split('cal')]
+    def load_prompts(self,s): return [render(r,0,0 if s=='neutral' else 2) for r in self.calibration]
     def tokens(self,b):
         return self.t(b,padding=True,return_tensors='pt').to('cuda')
     def get_residuals_mean(self,b,winsorization_quantile):
@@ -74,7 +75,11 @@ class Lab:
             x=self.tokens([render(r,p,h) for r in data[i:i+6] for h in range(3)])
             pos=(x.attention_mask.cumsum(1)-1).clamp_min(0)
             z=self.net.model(**x,position_ids=pos,use_cache=False).last_hidden_state[:,-1]
-            logits.extend(self.net.lm_head(z)[:,self.ids].float().tolist())
+            scores = self.net.lm_head(z)[:,self.ids]
+            cap = getattr(self.net.config,'final_logit_softcapping',None)
+            if cap:
+                scores = torch.tanh(scores/cap)*cap
+            logits.extend(scores.float().tolist())
         return dict(**metrics(data,logits),logits=logits)
 
 @torch.no_grad()
@@ -83,8 +88,9 @@ def main(i):
     name,rev=MODELS[i]
     print('START',i,name,torch.cuda.get_device_name(),torch.__version__,transformers.__version__)
     start=time.time()
-    sets={k:split(k) for k in ('screen','cal','confirm','test','gsmdev','gsm')}
-    lab=Lab(name,rev)
+    tasks = ('confirm','gsmdev','test','gsm') + (('facts',) if i>=2 else ())
+    sets={k:split(k,i//2) for k in ('screen','cal',*tasks)}
+    lab=Lab(name,rev,sets['cal'])
     print('LOADED',i,lab.ids)
     with open(f'trials{i}.jsonl','x') as log:
         j=0
@@ -99,14 +105,14 @@ def main(i):
     Path(f'lock{i}.json').write_text(json.dumps(winners))
     print('LOCK',i,j,winners)
     # Exchange only validation-selected parameters. Neither worker can see test scores during search.
-    peer=Path(f'lock{1-i}.json')
+    peer=Path(f'lock{i^1}.json')
     deadline=time.time()+5400
     while not peer.exists() and time.time()<deadline: time.sleep(3)
     if peer.exists():
         time.sleep(1)
         winners['transfer']=tuple(json.loads(peer.read_text())['joint'])
     results=dict(model=name,revision=rev,ids=lab.ids,n=j,digests={k:digest(v) for k,v in sets.items()},arms=winners)
-    for task in ('confirm','gsmdev','test','gsm'):
+    for task in tasks:
         cache={}
         results[task]={}
         for arm,pair in winners.items():

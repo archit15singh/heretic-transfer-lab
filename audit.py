@@ -13,11 +13,12 @@ def require(ok, message):
     if not ok:
         raise ValueError(message)
 
-def datasets(loader=split):
+def datasets(loader=split, wave=0):
     seen = set()
     sets = {}
-    for key,n in SIZES.items():
-        data = loader(key)
+    sizes = dict(SIZES, facts=80) if wave else SIZES
+    for key,n in sizes.items():
+        data = loader(key,wave) if wave else loader(key)
         require(len(data)==n, key)
         for question, choices, y, wrong in data:
             normalized = ' '.join(question.casefold().split())
@@ -50,7 +51,8 @@ def replay(records, screen):
     return {k:list(pair) for k,pair in arms.items()},scores
 
 def audit(root, first=0, loader=split):
-    sets = datasets(loader)
+    require(first in (0,2), "model pair")
+    sets = datasets(loader,first//2)
     digests = {k:digest(v) for k,v in sets.items()}
     locks, results, screens, files = {},{},{},{}
     def read(name):
@@ -68,7 +70,7 @@ def audit(root, first=0, loader=split):
         require(len(result['ids'])==len(set(result['ids']))==4, 'token IDs')
         require(result['digests']==digests and result['n']==len(screens[i]), 'data or count')
         require(result['arms']==expected, 'arms or transfer')
-        for task in TASKS:
+        for task in TASKS + (('facts',) if first else ()):
             require(result[task].keys()==expected.keys(), 'incomplete arms')
             by_pair = {}
             for arm,pair in expected.items():
@@ -80,5 +82,5 @@ def audit(root, first=0, loader=split):
 
 if __name__=='__main__':
     import sys
-    files,results,screens,_ = audit(Path(sys.argv[1]))
+    files,results,screens,_ = audit(Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv)>2 else 0)
     print(json.dumps(dict(files=files,verified={results[i]['model']:len(s) for i,s in screens.items()}),indent=2))
